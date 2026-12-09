@@ -14,6 +14,7 @@ module.exports=async function checkHomePlaylist(browser,origin){
  await page.waitForFunction(()=>document.querySelector('[data-home-playlist]').hasAttribute('data-playing'));
  const plugin=()=>dock.locator('.fb-video');
  assert.equal(await plugin().getAttribute('data-href'),videos[0].url);
+ assert.match(await dock.locator('iframe').getAttribute('allow'),/autoplay/,'The cross-origin player receives autoplay permission');
  assert.equal(await plugin().getAttribute('data-muted'),'false');
  await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'true');
  await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'false');

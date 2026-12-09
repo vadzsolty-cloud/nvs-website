@@ -7,6 +7,8 @@
  const permitted=()=>document.querySelector('#consent-facebook')?.checked===true;
  let index=0,active=null,serial=0,wanted=false,audible=false,dismissed=false,sdkPromise=null,subscribed=false,readyTimer,permissionOpener=null,startAfterConsent=false;
  const failed=new Set();
+ function delegatePlayback(){for(const frame of host.querySelectorAll('iframe')){frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');frame.allowFullscreen=true;}}
+ new MutationObserver(delegatePlayback).observe(host,{childList:true,subtree:true});
  function labels(){play.textContent=wanted?t.pause:t.play;play.setAttribute('aria-pressed',String(wanted));sound.textContent=audible?t.mute:t.sound;sound.setAttribute('aria-pressed',String(audible));}
  function expand(value){panel.hidden=!value;launch.hidden=value;launch.setAttribute('aria-expanded',String(value));dock.classList.toggle('is-expanded',value);}
  function dispose(){clearTimeout(readyTimer);const old=active;active=null;if(old){try{old.player?.pause();}catch{}for(const subscription of old.subscriptions)subscription?.release?.();}host.replaceChildren();dock.removeAttribute('data-playing');poster.hidden=false;}
@@ -21,7 +23,7 @@
  }
  function ready(message){
   const entry=active;if(!entry||message.type!=='video'||message.id!==entry.id)return;
-  entry.player=message.instance;clearTimeout(readyTimer);
+  entry.player=message.instance;clearTimeout(readyTimer);delegatePlayback();
   const on=(event,callback)=>entry.subscriptions.push(entry.player.subscribe(event,callback));
   try{
    on('startedPlaying',()=>{if(active!==entry)return;clearTimeout(readyTimer);entry.started=true;poster.hidden=true;dock.dataset.playing='true';wanted=true;status.textContent=audible?'':t.ready;labels();});
