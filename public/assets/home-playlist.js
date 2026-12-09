@@ -65,7 +65,7 @@
    on('error',()=>fail(entry));
    entry.soundPoll=setInterval(()=>{if(!document.hidden)syncSound(entry);},500);
    syncSound(entry);
-   if(wanted&&!document.hidden&&permitted()){readyTimer=setTimeout(()=>blocked(entry),10000);entry.player.play();settleSound(entry);}else entry.player.pause();
+   if(wanted&&!document.hidden&&permitted()){readyTimer=setTimeout(()=>blocked(entry),10000);entry.player.mute();entry.player.play();}else entry.player.pause();
   }catch{fail(entry);}
  }
  function sdk(){
@@ -85,7 +85,7 @@
   dispose();if(!permitted()||!wanted||document.hidden)return;
   status.textContent=t.loading;const plugin=document.createElement('div');plugin.className='fb-video';plugin.id='nvs-playlist-'+(++serial);
   plugin.dataset.href=videos[index].url;plugin.dataset.width='220';fitVideo();
-  plugin.dataset.autoplay='true';plugin.dataset.showText='false';plugin.dataset.allowfullscreen='true';host.append(plugin);
+  plugin.dataset.autoplay='true';plugin.dataset.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';plugin.dataset.showText='false';plugin.dataset.allowfullscreen='true';host.append(plugin);
   const entry={id:plugin.id,player:null,subscriptions:[],started:false};active=entry;
   try{const api=await sdk();if(active!==entry||!permitted()||!wanted||document.hidden)return;readyTimer=setTimeout(()=>fail(entry),16000);api.XFBML.parse(host);}
   catch{if(active===entry){dispose();wanted=false;status.textContent=t.unavailable;labels();}}
@@ -95,7 +95,7 @@
  function resume(){
   if(!permitted()){preferences();return;}
   wanted=true;failed.delete(index);labels();
-  if(active?.player){const entry=active;try{clearTimeout(readyTimer);readyTimer=setTimeout(()=>{if(!dock.hasAttribute('data-playing'))blocked(entry);},10000);entry.player.play();settleSound(entry);}catch{fail(entry);}}else start();
+  if(active?.player){const entry=active;try{clearTimeout(readyTimer);readyTimer=setTimeout(()=>{if(!dock.hasAttribute('data-playing'))blocked(entry);},10000);entry.player.mute();entry.player.play();}catch{fail(entry);}}else start();
  }
  launch.addEventListener('click',()=>{
   if(expanded){expand(false);return;}
