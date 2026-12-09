@@ -9,7 +9,7 @@ module.exports=async function checkHomePlaylist(browser,origin){
  const dock=page.locator('[data-home-playlist]');await dock.waitFor();
  assert.equal(requests.length,0,'No vendor request without consent');
  assert.equal(await dock.locator('iframe').count(),0);
- const videos=JSON.parse(await dock.getAttribute('data-videos'));assert.equal(videos.length,5);assert.equal(new Set(videos.map(v=>v.id)).size,5);
+ const videos=JSON.parse(await dock.getAttribute('data-videos'));assert.equal(videos.length,5);assert.equal(new Set(videos.map(v=>v.id)).size,5);assert.ok(videos.every(v=>v.poster.startsWith('/nvs-website/assets/')));for(const v of videos)assert.equal((await page.request.get(origin+v.poster)).status(),200);
  await dock.locator('[data-playlist-launch]').click();await page.locator('#consent-facebook').check();await page.locator('[data-consent=save]').click();
  await page.waitForFunction(()=>document.querySelector('[data-home-playlist]').hasAttribute('data-playing'));
  const plugin=()=>dock.locator('.fb-video');
