@@ -20,6 +20,8 @@
  for(const dialog of document.querySelectorAll('dialog'))new MutationObserver(obscured).observe(dialog,{attributes:true,attributeFilter:['open']});
  function delegatePlayback(){for(const frame of host.querySelectorAll('iframe')){frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');frame.allowFullscreen=true;}}
  new MutationObserver(delegatePlayback).observe(host,{childList:true,subtree:true});
+ function fitVideo(){const stage=find('.playlist-stage');host.style.setProperty('--playlist-scale',String(Math.min(stage.clientHeight/392,stage.clientWidth/220,1)));}
+ new ResizeObserver(fitVideo).observe(find('.playlist-stage'));
  function dispose(){
   clearTimeout(readyTimer);for(const timer of soundTimers)clearTimeout(timer);soundTimers.clear();
   const old=active;active=null;if(old){clearInterval(old.soundPoll);try{old.player?.pause();}catch{}for(const subscription of old.subscriptions)subscription?.release?.();}
@@ -82,8 +84,8 @@
  async function start(){
   dispose();if(!permitted()||!wanted||document.hidden)return;
   status.textContent=t.loading;const plugin=document.createElement('div');plugin.className='fb-video';plugin.id='nvs-playlist-'+(++serial);
-  plugin.dataset.href=videos[index].url;plugin.dataset.width=String(Math.max(220,Math.floor(find('.playlist-stage').clientWidth||264)));
-  plugin.dataset.autoplay='false';plugin.dataset.showText='false';plugin.dataset.allowfullscreen='true';host.append(plugin);
+  plugin.dataset.href=videos[index].url;plugin.dataset.width='220';fitVideo();
+  plugin.dataset.autoplay='true';plugin.dataset.showText='false';plugin.dataset.allowfullscreen='true';host.append(plugin);
   const entry={id:plugin.id,player:null,subscriptions:[],started:false};active=entry;
   try{const api=await sdk();if(active!==entry||!permitted()||!wanted||document.hidden)return;readyTimer=setTimeout(()=>fail(entry),16000);api.XFBML.parse(host);}
   catch{if(active===entry){dispose();wanted=false;status.textContent=t.unavailable;labels();}}
