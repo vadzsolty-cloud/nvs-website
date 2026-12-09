@@ -1,0 +1,64 @@
+const assert=require('node:assert/strict');
+const fixture=`(()=>{let ready;window.__playlistPlayers=[];window.FB={Event:{subscribe:(event,cb)=>{ready=cb;}},XFBML:{parse(stage){const plugin=stage.querySelector('.fb-video'),events={};const frame=document.createElement('iframe');frame.title='Playlist fixture';frame.src='https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(plugin.dataset.href);plugin.append(frame);const player={subscribe:(event,cb)=>{events[event]=cb;return {release(){delete events[event];}};},mute(){plugin.dataset.muted='true';},unmute(){plugin.dataset.muted='false';},setVolume(v){plugin.dataset.volume=String(v);},play(){plugin.dataset.paused='false';events.startedPlaying?.();},pause(){plugin.dataset.paused='true';events.paused?.();}};window.__playlistPlayers.push({plugin,events,player});ready({type:'video',id:plugin.id,instance:player});}}};window.fbAsyncInit();})();`;
+module.exports=async function checkHomePlaylist(browser,origin){
+ const errors=[],requests=[];
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ await page.emulateMedia({reducedMotion:'no-preference'});page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin)return r.continue();requests.push(u.href);if(u.hostname==='connect.facebook.net')return r.fulfill({contentType:'application/javascript',body:fixture});if(u.hostname==='www.facebook.com'||u.hostname==='maps.google.com')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Provider fixture</title>'});return r.abort();});
+ await page.goto(origin+'/nvs-website/hu/');await page.locator('[data-consent=reject]').click();
+ const dock=page.locator('[data-home-playlist]');await dock.waitFor();
+ assert.equal(requests.length,0,'No vendor request without consent');
+ assert.equal(await dock.locator('iframe').count(),0);
+ const videos=JSON.parse(await dock.getAttribute('data-videos'));assert.equal(videos.length,5);assert.equal(new Set(videos.map(v=>v.id)).size,5);
+ await dock.locator('[data-playlist-launch]').click();await page.locator('#consent-facebook').check();await page.locator('[data-consent=save]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-home-playlist]').hasAttribute('data-playing'));
+ const plugin=()=>dock.locator('.fb-video');
+ assert.equal(await plugin().getAttribute('data-href'),videos[0].url);
+ assert.equal(await plugin().getAttribute('data-muted'),'false');
+ await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'true');
+ await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'false');
+ const firstId=await plugin().getAttribute('id');
+ for(const section of ['#services','#references','#workshop','#contact']){
+  if(await page.locator(section).count())await page.locator(section).evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top,behavior:'instant'}));
+  assert.equal(await plugin().getAttribute('id'),firstId,'Scrolling never restarts the video');
+  const box=await dock.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=800,'Player remains in the viewport');
+ }
+ await page.waitForTimeout(11000);assert.equal(await plugin().getAttribute('id'),firstId,'Full video playback is not cut into timed previews');
+ await page.evaluate(()=>window.__playlistPlayers.at(-1).events.finishedPlaying());
+ await page.waitForFunction(url=>document.querySelector('.playlist-video-host .fb-video')?.dataset.href===url,videos[1].url);
+ assert.equal(await plugin().getAttribute('data-muted'),'false','Sound continues into the next video');assert.equal(await dock.locator('iframe').count(),1);
+ await dock.locator('[data-playlist-play]').click();assert.equal(await plugin().getAttribute('data-paused'),'true');
+ await page.evaluate(()=>window.__playlistPlayers.at(-1).events.finishedPlaying());assert.equal(await plugin().getAttribute('data-href'),videos[1].url,'Pause prevents automatic advance');
+ await dock.locator('[data-playlist-play]').click();
+ await dock.locator('[data-playlist-collapse]').click();assert.equal(await dock.locator('.playlist-panel').isVisible(),false);assert.equal(await plugin().count(),1,'Minimising preserves playback');
+ await dock.locator('[data-playlist-launch]').click();assert.equal(await plugin().getAttribute('data-muted'),'false');
+ await dock.locator('[data-playlist-previous]').click();assert.equal(await plugin().getAttribute('data-href'),videos[0].url);
+ await dock.locator('[data-playlist-select]').selectOption('4');assert.equal(await plugin().getAttribute('data-href'),videos[4].url);
+ await page.evaluate(()=>window.__playlistPlayers.at(-1).events.finishedPlaying());assert.equal(await plugin().getAttribute('data-href'),videos[0].url,'Playlist wraps to the first video');
+ await page.evaluate(()=>window.__playlistPlayers.at(-1).events.error());assert.equal(await plugin().getAttribute('data-href'),videos[1].url,'A restricted video is skipped');
+ await page.locator('.legal-footer [data-privacy-settings]').click();await page.locator('[data-consent=reject]').click();assert.equal(await dock.locator('iframe').count(),0,'Consent withdrawal removes the video and sound');
+ await dock.locator('[data-playlist-close]').click();await page.locator('.legal-footer [data-privacy-settings]').click();await page.locator('[data-consent=accept]').click();assert.equal(await dock.locator('iframe').count(),0,'Closing stays closed after consent changes');
+ await page.screenshot({path:'artifacts/home-playlist-desktop.png'});
+ await page.close();
+ for(const width of [320,390]){
+  const mobile=await browser.newPage({viewport:{width,height:700}});let sdkRequests=0;
+  await mobile.emulateMedia({reducedMotion:'reduce'});mobile.on('pageerror',e=>errors.push(e.message));
+  await mobile.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin)return r.continue();if(u.hostname==='connect.facebook.net'){sdkRequests++;return r.fulfill({contentType:'application/javascript',body:fixture});}if(u.hostname==='www.facebook.com'||u.hostname==='maps.google.com')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Provider fixture</title>'});return r.abort();});
+  await mobile.goto(origin+'/nvs-website/ro/');await mobile.locator('[data-consent=reject]').click();assert.equal(sdkRequests,0);
+  await mobile.locator('[data-playlist-launch]').click();await mobile.locator('#consent-facebook').check();await mobile.locator('[data-consent=save]').click();
+  await mobile.locator('[data-home-playlist][data-playing]').waitFor();assert.equal(sdkRequests,1,'Manual playback works with reduced motion');
+  assert.equal(await mobile.locator('.playlist-video-host .fb-video').getAttribute('data-muted'),'false');
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const box=await mobile.locator('[data-home-playlist]').boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=700);
+  await mobile.screenshot({path:'artifacts/home-playlist-mobile-'+width+'.png'});
+  await mobile.locator('[data-playlist-close]').click();assert.equal(await mobile.locator('.playlist-video-host iframe').count(),0);await mobile.close();
+ }
+ const automatic=await browser.newPage();await automatic.emulateMedia({reducedMotion:'no-preference'});
+ await automatic.addInitScript(()=>localStorage.setItem('nvs-consent-v1',JSON.stringify({version:1,at:Date.now(),facebook:true,maps:false})));
+ await automatic.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin)return r.continue();if(u.hostname==='connect.facebook.net')return r.fulfill({contentType:'application/javascript',body:fixture});if(u.hostname==='www.facebook.com')return r.fulfill({contentType:'text/html',body:'<!doctype html>'});return r.abort();});
+ await automatic.goto(origin+'/nvs-website/en/');await automatic.locator('[data-home-playlist][data-playing]').waitFor();
+ assert.equal(await automatic.locator('.playlist-video-host .fb-video').getAttribute('data-muted'),'true','Returning visitors autoplay muted');
+ await automatic.screenshot({path:'artifacts/home-playlist-desktop.png'});await automatic.close();
+ const failure=await browser.newPage();await failure.emulateMedia({reducedMotion:'no-preference'});await failure.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await failure.goto(origin+'/nvs-website/en/');await failure.locator('[data-consent=accept]').click();await failure.locator('.playlist-status').filter({hasText:'unavailable'}).waitFor();assert.equal(await failure.locator('.playlist-video-host iframe').count(),0);assert.ok(await failure.locator('[data-playlist-source]').getAttribute('href'));await failure.close();
+ assert.deepEqual(errors,[]);console.log('PASS: consent-gated floating playlist, full sequential videos, sound, scroll independence, pause, skip, wrap, collapse, close, withdrawal, mobile/reduced-motion, muted autoplay and provider failure.');
+};
