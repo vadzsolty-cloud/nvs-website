@@ -60,7 +60,7 @@
   const on=(event,callback)=>entry.subscriptions.push(entry.player.subscribe(event,callback));
   try{
    on('startedPlaying',()=>{if(active!==entry)return;clearTimeout(readyTimer);entry.started=true;poster.hidden=true;dock.dataset.playing='true';wanted=true;status.textContent='';settleSound(entry);labels();});
-   on('paused',()=>{if(active!==entry||!entry.started||document.hidden)return;wanted=false;dock.removeAttribute('data-playing');labels();});
+   on('paused',()=>{if(active!==entry||!entry.started||document.hidden)return;if(wanted&&audible&&Date.now()-(entry.soundRequestedAt||0)<2000)status.textContent=t.tap;wanted=false;dock.removeAttribute('data-playing');labels();});
    on('finishedPlaying',()=>{if(active===entry&&wanted)move(1);});
    on('error',()=>fail(entry));
    entry.soundPoll=setInterval(()=>{if(!document.hidden)syncSound(entry);},500);
