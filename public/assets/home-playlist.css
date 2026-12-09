@@ -15,9 +15,9 @@
 .playlist-heading{display:flex;align-items:center;gap:6px;padding:6px 10px}
 .playlist-heading strong{flex:1;font-size:14px;font-weight:600;line-height:1.4}
 .playlist-heading .playlist-icon{border-color:transparent}
-.playlist-stage{position:relative;display:grid;place-items:center;height:min(35svh,260px);min-height:140px;background:#080b09;overflow:hidden}
+.playlist-stage{position:relative;display:flex;align-items:center;justify-content:center;height:min(35svh,260px);min-height:140px;background:#080b09;overflow:hidden}
 .playlist-poster{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
-.playlist-video-host{height:392px;width:220px;position:relative;z-index:1;transform:scale(var(--playlist-scale,.55));transform-origin:center}
+.playlist-video-host{height:392px;width:220px;flex:none;position:relative;z-index:1;transform:scale(var(--playlist-scale,.55));transform-origin:center}
 .playlist-video-host .fb-video,.playlist-video-host .fb-video>span,.playlist-video-host iframe{display:block!important;width:100%!important;height:100%!important;min-height:0!important;border:0}
 .playlist-details{padding:10px 12px 4px;display:flex;gap:10px;align-items:start;line-height:1.4}
 .playlist-details>span{white-space:nowrap;color:var(--green);font-size:13px}

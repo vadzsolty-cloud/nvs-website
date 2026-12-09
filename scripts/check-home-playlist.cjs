@@ -14,7 +14,7 @@ module.exports=async function checkHomePlaylist(browser,origin){
  await page.waitForFunction(()=>document.querySelector('[data-home-playlist]').hasAttribute('data-playing'));
  const plugin=()=>dock.locator('.fb-video');
  assert.equal(await plugin().getAttribute('data-href'),videos[0].url);
- assert.match(await dock.locator('iframe').getAttribute('allow'),/autoplay/,'The cross-origin player receives autoplay permission');
+ assert.match(await dock.locator('iframe').getAttribute('allow'),/autoplay/,'The cross-origin player receives autoplay permission');assert.equal(await plugin().getAttribute('data-autoplay'),'true');const frameFit=await dock.locator('.playlist-video-host').evaluate(e=>{const r=e.getBoundingClientRect(),s=e.parentElement.getBoundingClientRect();return e.clientWidth>=220&&r.top>=s.top-1&&r.bottom<=s.bottom+1&&r.left>=s.left-1&&r.right<=s.right+1;});assert.ok(frameFit,'The complete Facebook frame fits the small player without clipping');
  assert.equal(await plugin().getAttribute('data-muted'),'false');
  await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'true');
  await dock.locator('[data-playlist-sound]').click();assert.equal(await plugin().getAttribute('data-muted'),'false');
@@ -41,7 +41,7 @@ module.exports=async function checkHomePlaylist(browser,origin){
  await page.evaluate(()=>window.__playlistPlayers.at(-1).events.finishedPlaying());assert.equal(await plugin().getAttribute('data-href'),videos[0].url,'Playlist wraps to the first video');
  await page.evaluate(()=>window.__playlistPlayers.at(-1).events.error());assert.equal(await plugin().getAttribute('data-href'),videos[1].url,'A restricted video is skipped');
  await page.locator('.legal-footer [data-privacy-settings]').click();await page.locator('[data-consent=reject]').click();assert.equal(await dock.locator('iframe').count(),0,'Consent withdrawal removes the video and sound');
- assert.equal(await dock.isVisible(),false);await page.locator('.legal-footer [data-privacy-settings]').click();await page.locator('[data-consent=accept]').click();assert.equal(await dock.locator('iframe').count(),0,'Granting consent does not open or load videos');await launch.click();await dock.locator('iframe').waitFor();await page.locator('.menu-toggle').click();assert.equal(await dock.isVisible(),false,'Quick navigation remains unobstructed');await page.locator('.menu-close').click();assert.equal(await dock.isVisible(),true);await dock.locator('[data-playlist-close]').click();assert.equal(await dock.isVisible(),false);assert.equal(await dock.locator('iframe').count(),0);
+ assert.equal(await dock.isVisible(),false);await page.locator('.legal-footer [data-privacy-settings]').click();await page.locator('[data-consent=accept]').click();assert.equal(await dock.locator('iframe').count(),0,'Granting consent does not open or load videos');await launch.click();await dock.locator('iframe').waitFor();await page.locator('.menu-toggle').click();assert.equal(await dock.isVisible(),false,'Quick navigation remains unobstructed');await page.locator('.menu-close').click();await dock.waitFor({state:'visible'});assert.equal(await dock.isVisible(),true);await dock.locator('[data-playlist-close]').click();assert.equal(await dock.isVisible(),false);assert.equal(await dock.locator('iframe').count(),0);
  await page.screenshot({path:'artifacts/home-playlist-desktop.png'});
  await page.close();
  for(const width of [320,390]){
