@@ -34,20 +34,30 @@
    const actualMuted=entry.player.isMuted(),volume=entry.player.getVolume();
    if(typeof actualMuted!=='boolean'||typeof volume!=='number'||!Number.isFinite(volume)){dock.dataset.soundState='unknown';return;}
    muted=actualMuted||volume===0;dock.dataset.soundState=muted?'muted':'audible';labels();
-   if(entry.started&&audible&&muted)status.textContent=t.soundHelp;
+   if(entry.started&&(audible||entry.soundBlocked)&&muted)status.textContent=t.soundHelp;
    else if(entry.started&&!muted)status.textContent='';
-   if(entry.started&&Date.now()-(entry.soundRequestedAt||0)>2000)audible=!muted;
+   if(entry.started&&!entry.soundBlocked&&Date.now()-(entry.soundRequestedAt||0)>2000)audible=!muted;
   }catch{dock.dataset.soundState='unknown';}
  }
  function applySound(entry){
-  if(active!==entry||!entry.player)return;entry.soundRequestedAt=Date.now();
+  if(active!==entry||!entry.player||entry.soundBlocked)return;entry.soundRequestedAt=Date.now();
   try{if(audible){entry.player.setVolume(1);entry.player.unmute();}else entry.player.mute();syncSound(entry);}catch{status.textContent=t.soundHelp;}
  }
  function settleSound(entry){
+  if(entry.soundBlocked){syncSound(entry);return;}
   applySound(entry);
   for(const delay of [250,900]){const timer=setTimeout(()=>{soundTimers.delete(timer);if(active===entry){applySound(entry);}},delay);soundTimers.add(timer);}
  }
  function blocked(entry){if(active!==entry)return;wanted=false;status.textContent=t.tap;labels();}
+ function soundFallback(entry){
+  // Some browsers pause the Facebook frame when an API unmute is denied.
+  // Keep the video/list running; a native speaker click can still enable sound.
+  entry.soundBlocked=true;wanted=true;
+  for(const timer of soundTimers)clearTimeout(timer);soundTimers.clear();
+  status.textContent=t.soundHelp;
+  try{entry.player.mute();entry.player.play();}catch{blocked(entry);}
+  labels();
+ }
  function fail(entry){
   if(active!==entry)return;failed.add(index);dispose();
   const next=videos.findIndex((_,n)=>!failed.has((index+1+n)%videos.length));
@@ -59,9 +69,16 @@
   entry.player=message.instance;clearTimeout(readyTimer);delegatePlayback();
   const on=(event,callback)=>entry.subscriptions.push(entry.player.subscribe(event,callback));
   try{
-   on('startedPlaying',()=>{if(active!==entry)return;clearTimeout(readyTimer);entry.started=true;poster.hidden=true;dock.dataset.playing='true';wanted=true;status.textContent='';settleSound(entry);labels();});
-   on('paused',()=>{if(active!==entry||!entry.started||document.hidden)return;if(wanted&&audible&&Date.now()-(entry.soundRequestedAt||0)<2000)status.textContent=t.tap;wanted=false;dock.removeAttribute('data-playing');labels();});
-   on('finishedPlaying',()=>{if(active===entry&&wanted)move(1);});
+   on('startedPlaying',()=>{if(active!==entry)return;clearTimeout(readyTimer);entry.started=true;entry.userPaused=false;poster.hidden=true;dock.dataset.playing='true';wanted=true;status.textContent='';settleSound(entry);labels();});
+   on('paused',()=>{
+    if(active!==entry||!entry.started||document.hidden)return;
+    dock.removeAttribute('data-playing');
+    if(!entry.userPaused&&!entry.soundBlocked&&audible&&Date.now()-(entry.soundRequestedAt||0)<2000){soundFallback(entry);return;}
+    wanted=false;labels();
+   });
+   // Facebook may emit paused before finishedPlaying. Only an explicit user
+   // pause cancels advancement; the provider's end pause must not cancel it.
+   on('finishedPlaying',()=>{if(active===entry&&entry.started&&!entry.userPaused&&permitted()&&!document.hidden)move(1);});
    on('error',()=>fail(entry));
    entry.soundPoll=setInterval(()=>{if(!document.hidden)syncSound(entry);},500);
    syncSound(entry);
@@ -86,7 +103,7 @@
   status.textContent=t.loading;const plugin=document.createElement('div');plugin.className='fb-video';plugin.id='nvs-playlist-'+(++serial);
   plugin.dataset.href=videos[index].url;plugin.dataset.width='220';fitVideo();
   plugin.dataset.autoplay='true';plugin.dataset.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';plugin.dataset.showText='false';plugin.dataset.allowfullscreen='true';host.append(plugin);
-  const entry={id:plugin.id,player:null,subscriptions:[],started:false};active=entry;
+  const entry={id:plugin.id,player:null,subscriptions:[],started:false,userPaused:false,soundBlocked:false};active=entry;
   try{const api=await sdk();if(active!==entry||!permitted()||!wanted||document.hidden)return;readyTimer=setTimeout(()=>fail(entry),16000);api.XFBML.parse(host);}
   catch{if(active===entry){dispose();wanted=false;status.textContent=t.unavailable;labels();}}
  }
@@ -95,7 +112,7 @@
  function resume(){
   if(!permitted()){preferences();return;}
   wanted=true;failed.delete(index);labels();
-  if(active?.player){const entry=active;try{clearTimeout(readyTimer);readyTimer=setTimeout(()=>{if(!dock.hasAttribute('data-playing'))blocked(entry);},10000);entry.player.mute();entry.player.play();}catch{fail(entry);}}else start();
+  if(active?.player){const entry=active;entry.userPaused=false;try{clearTimeout(readyTimer);readyTimer=setTimeout(()=>{if(!dock.hasAttribute('data-playing'))blocked(entry);},10000);entry.player.play();}catch{fail(entry);}}else start();
  }
  launch.addEventListener('click',()=>{
   if(expanded){expand(false);return;}
@@ -103,8 +120,8 @@
   audible=true;if(!permitted()){preferences();return;}
   expand(true);resume();
  });
- play.addEventListener('click',()=>{if(wanted){wanted=false;clearTimeout(readyTimer);try{active?.player?.pause();}catch{}dock.removeAttribute('data-playing');labels();}else resume();});
- sound.addEventListener('click',()=>{audible=muted;if(active?.player)settleSound(active);else if(audible)resume();});
+ play.addEventListener('click',()=>{if(wanted){wanted=false;if(active)active.userPaused=true;clearTimeout(readyTimer);for(const timer of soundTimers)clearTimeout(timer);soundTimers.clear();try{active?.player?.pause();}catch{}dock.removeAttribute('data-playing');labels();}else resume();});
+ sound.addEventListener('click',()=>{audible=muted;if(active?.player){active.soundBlocked=false;settleSound(active);}else if(audible)resume();});
  find('[data-playlist-previous]').addEventListener('click',()=>{if(!permitted()){preferences();return;}move(-1);});
  find('[data-playlist-next]').addEventListener('click',()=>{if(!permitted()){preferences();return;}move(1);});
  list.addEventListener('click',()=>{const row=find('.playlist-picker');row.hidden=!row.hidden;list.setAttribute('aria-expanded',String(!row.hidden));if(!row.hidden)picker.focus({preventScroll:true});});
