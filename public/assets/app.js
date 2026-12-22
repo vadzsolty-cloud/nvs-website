@@ -70,3 +70,11 @@ for(const slider of (document.querySelectorAll?document.querySelectorAll('.servi
  let settle=null;track.addEventListener('scroll',()=>{clearTimeout(settle);settle=setTimeout(()=>{const w=track.clientWidth||1;mark(Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/w))));},120);},{passive:true});
  sync();
 }
+
+if(new Date().getMonth()===11){
+ const brand=document.querySelector('header .brand');
+ if(brand){
+  brand.style.position='relative';
+  brand.insertAdjacentHTML('beforeend','<svg aria-hidden="true" style="position:absolute;top:-10px;left:-9px;width:32px;transform:rotate(-18deg);pointer-events:none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58"><defs><linearGradient id="r" x2="1" y2="1"><stop stop-color="#ff6154"/><stop offset=".58" stop-color="#e32234"/><stop offset="1" stop-color="#8e0925"/></linearGradient><linearGradient id="w" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#d0dfed"/></linearGradient></defs><path d="M7 39Q13 -6 41 8Q53 12 57 29L49 32L37 22L49 38Z" fill="url(#r)" stroke="#93152a"/><path d="M18 26Q22 12 34 11" fill="none" stroke="#ff9a87" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="31" r="7" fill="url(#w)"/><path d="M6 34Q25 23 48 32Q55 35 50 45Q28 39 8 48Q1 46 6 34" fill="url(#w)"/><path fill="#ffc94c" d="M16 31l2 5 6 1-5 4 1 6-5-3-6 3 2-6-4-4 6-1z"/></svg><svg aria-hidden="true" style="position:absolute;right:0;bottom:0;width:17px;pointer-events:none" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#ce1d38" stroke="#fdc560" stroke-width="2"/><path d="M15 5v20M6 10l18 10M6 20l18-10" stroke="white" stroke-width="2"/></svg>');
+ }
+}
