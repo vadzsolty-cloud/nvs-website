@@ -4,9 +4,17 @@
 .nvs-christmas-popup img { width:100%; height:auto; border-radius:12px; display:block; object-fit:contain; }
 .nvs-christmas-copy { min-width:0; padding:16px 4px 0; }
 .nvs-christmas-copy h2 { font-size:clamp(1.6rem,3vw,2.25rem); color:#a0e664; margin:0 0 14px; }
-.nvs-christmas-copy p { color:#eef3ed; font-size:1.2rem; line-height:1.5; margin:0 0 14px; }
+.nvs-christmas-copy p { color:#eef3ed; font-size:1.3125rem; line-height:1.5; margin:0 0 14px; }
 .nvs-christmas-copy p+p { border-top:1px solid #50624b; padding-top:14px; }
 .nvs-christmas-close { position:absolute; top:6px; right:6px; width:44px; height:44px; display:grid; place-items:center; border-radius:50%; font-size:1.75rem; background:#233323; color:#fff; border:1px solid #698565; cursor:pointer; padding:0; line-height:1; }
 .nvs-christmas-continue { padding:12px 18px; border-radius:10px; font-size:1rem; font-weight:700; color:#112011; background:#a0e664; border:1px solid #a0e664; cursor:pointer; min-height:44px; }
 .nvs-christmas-close:focus-visible,.nvs-christmas-continue:focus-visible { outline:3px solid #ffe6a1; outline-offset:3px; }
-@media(max-width:760px){.nvs-christmas-popup{padding:42px 8px 12px;border-radius:16px}.nvs-christmas-popup[open]{grid-template-columns:1fr;gap:8px}.nvs-christmas-popup img{max-height:54vh;max-height:54dvh;object-fit:contain;width:100%;height:auto}.nvs-christmas-copy{padding:0 4px}.nvs-christmas-copy h2{margin-bottom:8px}.nvs-christmas-copy p{font-size:1.075rem;line-height:1.45;margin-bottom:10px}.nvs-christmas-copy p+p{padding-top:10px}.nvs-christmas-continue{width:100%;}}
+@media(max-width:760px){.nvs-christmas-popup{padding:42px 8px 12px;border-radius:16px}.nvs-christmas-popup[open]{grid-template-columns:1fr;gap:8px}.nvs-christmas-popup img{max-height:54vh;max-height:54dvh;object-fit:contain;width:100%;height:auto}.nvs-christmas-copy{padding:0 4px}.nvs-christmas-copy h2{margin-bottom:8px}.nvs-christmas-copy p{font-size:1.125rem;line-height:1.45;margin-bottom:10px}.nvs-christmas-copy p+p{padding-top:10px}.nvs-christmas-continue{width:100%;}}
+
+/* Isolate the greeting palette from the site's high-specificity light/dark theme overrides. */
+html body dialog.nvs-christmas-popup { color:#f5f8ee !important; background:#101713 !important; color-scheme:dark; }
+html body dialog.nvs-christmas-popup .nvs-christmas-copy h2 { color:#a0e664 !important; }
+html body dialog.nvs-christmas-popup .nvs-christmas-copy p { color:#f5f8ee !important; }
+html body dialog.nvs-christmas-popup .nvs-christmas-copy p+p { color:#dce7d7 !important; }
+html body dialog.nvs-christmas-popup .nvs-christmas-continue { color:#112011 !important; background:#a0e664 !important; }
+html body dialog.nvs-christmas-popup .nvs-christmas-close { color:#fff !important; background:#233323 !important; }
