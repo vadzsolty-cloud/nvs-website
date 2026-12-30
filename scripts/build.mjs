@@ -87,6 +87,18 @@ for(const l of langs){const p=`/${l}/privacy/`;await mkdir(output+p,{recursive:t
 for(const l of langs)for(const kind of legalPaths){const p=`/${l}/${kind}/`;await mkdir(output+p,{recursive:true});await writeFile(output+p+'index.html',renderLegal(l,kind));pages.push(p);}
 for(const l of langs)for(const kind of ['account','download','facebook']){const p=`/${l}/${kind}/`;await mkdir(output+p,{recursive:true});await writeFile(output+p+'index.html',mountHtml(render(l,undefined,kind)));pages.push(p);}
 for(const l of langs)for(const id of [undefined,...ids,'air-conditioning',...workshopServiceIds]){const p=path(l,id);await mkdir(output+p,{recursive:true});await writeFile(output+p+'index.html',mountHtml(render(l,id)));pages.push(p);}
+// The New Year share URL is a permanent, full homepage with campaign-specific preview metadata.
+// A visitor and a social crawler receive the same HTML; the date-gated greeting expires normally.
+const newyearSharePath='/uj-ev-2027/';
+const newyearShareTitle='Boldog új évet! · La mulți ani! | Night Vision Service';
+const newyearShareDescription='Köszönjük a bizalmat! Biztonságos utakat és sikerekben gazdag új évet kívánunk! Vă mulțumim pentru încredere! Vă dorim drumuri în siguranță și un an nou plin de realizări!';
+const newyearShareHtml=render('hu',undefined)
+ .replace(/<meta name="robots" content="[^"]*">/,'<meta name="robots" content="noindex,follow">')
+ .replace(`<meta property="og:title" content="${esc(searchMetadata('hu',undefined).title)}">`,`<meta property="og:title" content="${esc(newyearShareTitle)}">`)
+ .replace(`<meta property="og:description" content="${esc(searchMetadata('hu',undefined).description)}">`,`<meta property="og:description" content="${esc(newyearShareDescription)}">`)
+ .replace(`<meta property="og:url" content="${url('/hu/')}">`,`<meta property="og:url" content="${url(newyearSharePath)}">`)
+ .replace('<meta property="og:type" content="website">',`<meta property="og:type" content="website"><meta property="og:image" content="${url('/assets/nvs-newyear-2027-share.jpg')}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="628"><meta property="og:image:alt" content="Night Vision Service: 2027 – Boldog új évet! La mulți ani!">`);
+await mkdir(output+newyearSharePath,{recursive:true});await writeFile(output+newyearSharePath+'index.html',mountHtml(newyearShareHtml));pages.push(newyearSharePath);
 await writeFile(output+'/index.html',mountHtml('<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/hu/"><title>Night Vision Service</title></head><body><a href="/hu/">Magyar</a> <a href="/ro/">Română</a> <a href="/en/">English</a></body></html>'));
 await writeFile(output+'/404.html',mountHtml('<!doctype html><html lang="en"><meta charset="utf-8"><title>404 | NVS</title><h1>404</h1><a href="/hu/">HU</a> · <a href="/ro/">RO</a> · <a href="/en/">EN</a></html>'));
 await writeFile(output+'/sitemap.xml',searchSitemap({origin,basePath}));
