@@ -2,7 +2,7 @@
  'use strict';
  const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  // Europe/Bucharest is UTC+02:00 on both approved winter dates.
- const start=Date.parse('2026-12-31T00:00:00+02:00'), end=Date.parse('2027-01-02T00:00:00+02:00');
+ const start=Date.parse('2026-12-30T00:00:00+02:00'), end=Date.parse('2027-01-02T00:00:00+02:00');
  const now=+new Date();
  if(now<start||now>=end)return;
  const key='nvs-newyear-2027-dismissed-'+today;
@@ -74,3 +74,4 @@
  document.body.append(dlg);dlg.showModal();close.focus();cleanup=fireworks();
  if(typeof window!=='undefined')expiry=window.setTimeout(dismiss,Math.max(1,end-+new Date()));
 })();
+

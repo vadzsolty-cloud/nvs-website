@@ -24,9 +24,9 @@ function run(time,lang='hu',storage=new Map(),reduced=null){
  vm.runInNewContext(source,{Intl,Date:Clock,URL,HTMLElement:El,document,window,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
  return {dialog:body.children[0],opener,frames,timers,listeners,document,preference,get strokes(){return strokes},tick(t){for(const [id,f] of [...frames]){frames.delete(id);f(t)}}};
 }
-test('holiday greeting opens only during the two Bucharest calendar days',()=>{
- assert.equal(run('2026-12-30T21:59:59Z').dialog,undefined);
- assert.ok(run('2026-12-30T22:00:00Z').dialog.open);
+test('holiday greeting opens only during the three Bucharest calendar days',()=>{
+ assert.equal(run('2026-12-29T21:59:59Z').dialog,undefined);
+ assert.ok(run('2026-12-29T22:00:00Z').dialog.open);
  assert.ok(run('2027-01-01T21:59:59Z').dialog.open);
  assert.equal(run('2027-01-01T22:00:00Z').dialog,undefined);
 });
@@ -44,7 +44,7 @@ test('bilingual greeting and verified image survive locale and dismissal',()=>{
 });
 
 test('current date and prior Christmas dismissal are independent',()=>{
- assert.equal(run('2026-12-30T06:00:00Z').dialog,undefined);
+ assert.ok(run('2026-12-30T06:00:00Z').dialog.open);
  const storage=new Map([['nvs-christmas-2026-dismissed-2026-12-31','1']]);
  const {dialog}=run('2026-12-31T05:00:00Z','en',storage);
  assert.ok(dialog.open);assert.equal(dialog.children[0].attributes['aria-label'],'Close');
