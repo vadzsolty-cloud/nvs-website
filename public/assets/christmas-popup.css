@@ -18,3 +18,9 @@ html body dialog.nvs-christmas-popup .nvs-christmas-copy p { color:#f5f8ee !impo
 html body dialog.nvs-christmas-popup .nvs-christmas-copy p+p { color:#dce7d7 !important; }
 html body dialog.nvs-christmas-popup .nvs-christmas-continue { color:#112011 !important; background:#a0e664 !important; }
 html body dialog.nvs-christmas-popup .nvs-christmas-close { color:#fff !important; background:#233323 !important; }
+
+/* New Year only: a soft, non-interactive overlay. The image and controls stay untouched. */
+.nvs-newyear-popup .nvs-newyear-fireworks { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; border-radius:inherit; }
+.nvs-newyear-popup .nvs-newyear-fireworks[hidden] { display:none !important; }
+.nvs-newyear-popup .nvs-christmas-close { z-index:2; }
+@media (prefers-reduced-motion:reduce){.nvs-newyear-popup .nvs-newyear-fireworks{display:none!important;}}
