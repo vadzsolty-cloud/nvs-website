@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
+const js=await readFile(new URL('../public/assets/analytics-v1.js',import.meta.url),'utf8');
+const consentJs=await readFile(new URL('../public/assets/consent-v2.js',import.meta.url),'utf8');
+function fixture({path='/hu/',origin='https://night-vision-service.eu',old=false}={}){
+ const sends=[],listeners={},local=new Map(),session=new Map(),fields={maps:{checked:false},facebook:{checked:false},analytics:{checked:false}},buttons=[];
+ if(old)local.set('nvs-consent-v1',JSON.stringify({version:1,at:Date.now(),maps:true,facebook:true}));
+ const panel={hidden:true,querySelector(q){return fields[q.replace('#consent-','')]},querySelectorAll(){return ['reject','accept','save'].map(action=>({dataset:{consent:action},addEventListener(_,fn){buttons.push({action,fn})}}))}};
+ class Element{closest(s){return s==='a,button'?this:null}matches(s){return s==='a[href]'}getAttribute(){return 'tel:+40123456789'}}
+ const document={documentElement:{lang:'hu',dataset:{}},referrer:'https://www.facebook.com/private?person=example',querySelector:()=>panel,querySelectorAll:()=>[],addEventListener(k,f){(listeners[k]??=[]).push(f)},dispatchEvent(e){for(const f of listeners[e.type]??[])f(e)}};
+ const storage=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+ const context={document,location:{origin,pathname:path,href:origin+path,search:''},localStorage:storage(local),sessionStorage:storage(session),URL,URLSearchParams,Date,Element,Event,AbortController,matchMedia:()=>({matches:false}),fetch:(url,o)=>{sends.push([url,JSON.parse(o.body),o.credentials,o.referrerPolicy]);return Promise.resolve()}};
+ vm.runInNewContext(consentJs,context);vm.runInNewContext(js,context);
+ return {sends,panel,fields,local,session,click:(action)=>buttons.find(b=>b.action===action).fn(),phone:()=>document.dispatchEvent({type:'click',target:new Element,isTrusted:true})};
+}
+test('default, reject, old choice, and revoke never send without explicit new consent',()=>{let f=fixture({old:true});assert.equal(f.panel.hidden,false);assert.equal(f.fields.maps.checked,true);assert.equal(f.fields.analytics.checked,false);assert.equal(f.sends.length,0);f.phone();assert.equal(f.sends.length,0);f.click('reject');assert.equal(f.sends.length,0);f.fields.analytics.checked=true;f.click('save');assert.deepEqual(f.sends.map(x=>x[1].event),['session','pageview']);assert.equal(f.sends[0][1].source,'facebook');assert.equal(f.sends[0][2],'omit');assert.equal(f.sends[0][3],'no-referrer');f.phone();assert.equal(f.sends[2][1].event,'phone');assert.equal('url' in f.sends[2][1],false);f.click('reject');f.phone();assert.equal(f.sends.length,3);assert.equal(f.session.size,0)});
+test('account, legal and preview remain unmeasured even with consent',()=>{for(const opts of [{path:'/hu/account/'},{path:'/hu/privacy/'},{origin:'http://localhost:4180'}]){let f=fixture(opts);f.click('accept');f.phone();assert.equal(f.sends.length,0)}});
+test('all allowlisted language pages have separate analytics opt-in, revised disclosures',async()=>{for(const l of ['hu','ro','en']){const html=await readFile(new URL('../dist/'+l+'/index.html',import.meta.url),'utf8'),priv=await readFile(new URL('../dist/'+l+'/privacy/index.html',import.meta.url),'utf8');assert.match(html,/id="consent-analytics" type="checkbox"/);assert.match(html,/analytics-v1\.js/);assert.match(priv,/OpenAI Sites/);assert.match(priv,/395/)}})
